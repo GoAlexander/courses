@@ -27,14 +27,14 @@ footer: "Star slides [here](https://github.com/GoAlexander/courses)"
 
 ### Программа становится процессом
 
-- "Место обитания" программы на диске. Процесса - в ОЗУ.
+- "Место обитания" программы - на диске. Процесса - в ОЗУ.
 - У каждого процесса есть свое собственное **адресное пространство** (см. картинку), абстрактный процессор и **единственный поток управления**.
 - Процесс не знает о "мире" за пределами своего адресного пространства. Более того, он считает, что существуют только те ресурсы, которые были выделены.
 - Можно запустить несколько процессов одной программы.
 
-[Источник + отличная статья про процессы с примерами на C.](https://www.bogotobogo.com/Linux/linux_process_and_signals.php)
+[Источник + статья про процессы с примерами на C.](https://www.bogotobogo.com/Linux/linux_process_and_signals.php)
 
-![bg right:40% 65%](../linux/images/process.png)
+![bg right:20% 100%](../linux/images/process.png)
 
 ---
 
@@ -84,13 +84,16 @@ footer: "Star slides [here](https://github.com/GoAlexander/courses)"
 
 ---
 
-Проблематика:
+**Проблематика имплементации идеального планировщика:**
 - ограниченность времени CPU (ресурсов CPU)
 - обеспечение целевого времени отклика
 - грамотная утилизация ресурсов (минимизировать кол-во дорогостоящих переключений)
 - желание обеспечить оптимальную работы (работы чего? оптимальность?)
     - быстродействие, энергоэффективность, real-time, особенности архитектуры (гибридные ядра), IO-bound
 - как отличить более приоритетную задачу (процесс) от менее приоритетной?
+
+---
+
 - неочевидные "фишки" современных CPU архитектур (к пример, что выгоднее с точки зрения энергоэффективности: проработать мало времени на большой частоте или много на маленькой частоте?)
 - возможность динамической адаптации (к примеру, режим энергосбережения)
 - алгоритм должен быть быстрым и "лёгким"
@@ -128,18 +131,35 @@ footer: "Star slides [here](https://github.com/GoAlexander/courses)"
 
 ---
 
-## Linux scheduler
-- v2.4 - O(n) scheduler - https://en.wikipedia.org/wiki/O(n)_scheduler
-- v2.6 - O(1) scheduler - https://en.wikipedia.org/wiki/O%281%29_scheduler
-- v2.6.23 - Completely Fair Scheduler (CFS) - https://en.wikipedia.org/wiki/Completely_Fair_Scheduler
-- v6.6 (2024) - Earliest eligible virtual deadline first (EEVDF) - https://en.wikipedia.org/wiki/Earliest_eligible_virtual_deadline_first_scheduling
+## Linux's schedulers
+- v2.4 - **O(n) scheduler** - https://en.wikipedia.org/wiki/O(n)_scheduler
+- v2.6 - **O(1) scheduler** - https://en.wikipedia.org/wiki/O%281%29_scheduler
+- v2.6.23 - **Completely Fair Scheduler (CFS)** - https://en.wikipedia.org/wiki/Completely_Fair_Scheduler
+- v6.6 (2024) - **Earliest eligible virtual deadline first (EEVDF)** - https://en.wikipedia.org/wiki/Earliest_eligible_virtual_deadline_first_scheduling
     - uses notions of virtual time, eligible time, virtual requests and virtual deadlines for determining scheduling priority
 
 [В целом неплохая статья на хабре: "CPU планировщики в Linux"](https://habr.com/ru/articles/807645/)
 
 ---
 
+### CFS
 ![Alt text](images/module3/cfs.png)
+
+---
+
+Основная задача CFS - "честное" распределение процессорного времени среди всех требующих процессов. Модель "идеального многозадачного CPU": 2 `runnable` процесса - по 50% процессорного времени каждому.
+
+CFS представляет из себя красно-черное дерево, каждый узел - `runnable` process. Дерево отсортировано по `vruntime` (т.е. по кол-ву времени, которое процесс использовал в наносекундах).
+
+В левой части дерева находятся процессы, которые использовали меньше всего времени. Когда CFS выбирает следующий процесс, он выбирает самый левый узел.
+
+---
+
+Любая операция над красно-черным деревом имеет сложность `O(log n)`. **НО!** CFS использует модифицированную реализацию дерева, которая хранит указатель на самый левый узел, поэтому получение самой левой ноды - `O(1)`.
+
+Процесс получает доступ к процессорному времени на промежуток времени не больше X, где X зависит от `nice` процесса.
+
+Основной минус CFS: *алгоритм плохо справляется с процессами, которым срочно нужно процессорное время.*
 
 ---
 
